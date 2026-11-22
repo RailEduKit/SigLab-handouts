@@ -4,7 +4,7 @@
 
 #cetz.canvas({ 
   import cetz.draw: *
-  set-style(track: (height: 4))
+  set-style(track: (height: 4), gauge: (stroke: 4pt))
   /* 
     draw a track.
     the position of left connector is 0,0

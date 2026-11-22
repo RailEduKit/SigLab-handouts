@@ -45,6 +45,14 @@
 
     let track-style = cetz.styles.resolve(ctx.style, root: "track", base: style-default, merge: style-segment)
 
+    let gauge-default = (
+        stroke: 2.1pt + gray
+      )
+
+    let gauge-segment = (
+        stroke: gauge-stroke
+      )
+    let gauge-style = cetz.styles.resolve(ctx.style, root: "gauge", base: gauge-default, merge: gauge-segment) // TODO how do I nest this inside track?
 
     let belt-h = track-style.height/track-style.belt-amount
   
@@ -68,14 +76,7 @@
     }
 
     let gauge(a, name: none) = {
-      let gauge-default = (
-        stroke: 2.1pt + gray
-      )
 
-      let gauge-segment = (
-        stroke: gauge-stroke
-      )
-      let gauge-style = cetz.styles.resolve(ctx.style, root: "gauge", base: gauge-default, merge: gauge-segment)
       
       group(
         name: name, {
@@ -204,7 +205,7 @@
   }
 
     if debug-resolve == true {
-      content((0,0), [#track-style])
+      content((0,0), [#gauge-style])
     }
     else if curved == false and dashed-straight == false {
       straight()

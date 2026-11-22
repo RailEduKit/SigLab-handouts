@@ -2,13 +2,15 @@
 #import "../cetz-templates/tracks.typ": *
 
 
-#cetz.canvas({
+#cetz.canvas({ 
   import cetz.draw: *
+  set-style(track: (height: 4))
   /* 
     draw a track.
     the position of left connector is 0,0
    */
-  track((0,0))
+  track((0,0), name: "track-1")
+  track("track-1", length: 5)
 })
 
 #cetz.canvas({
@@ -138,6 +140,8 @@
   /* 
     test a good distance between two straight tracks
    */
+
+  set-style(track: (track-spacing:2))
 
   let draw-track-series(a) = {
     for i in range(1, 8){

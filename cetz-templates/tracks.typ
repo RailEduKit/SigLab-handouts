@@ -4,194 +4,203 @@
 
 // TODO how to set the style of the label global?
 
-#let connector(a, name: none, connector-stroke:  0.5pt + black) = {
-  // TODO change crown and trunk parameters according the straight track
-  // TODO add fill option
-  import cetz.draw:*
-  let crown-r = 1/7
-  let trunk-l = 3/14
-  rect((rel: (0, -crown-r/2), to: (a)), (rel: (trunk-l+crown-r, crown-r)), name: "trunk", stroke: none)
-  circle("trunk.east", radius: crown-r, name: "crown", stroke: none)
-
-  boolean(
-    "trunk",
-    "crown",
-    op:"union",
-    name: name,
-    stroke: connector-stroke
-  )
-}
-
-#let gauge(a, length: 2, name: none, gauge-stroke: 2.1pt + gray) = {
-  import cetz.draw: *
-  let body-l = length
-  let body-h = 1
-  let belt-amount = 14
-  let belt-h = body-h/belt-amount
-  group(
-    name: name, {
-      set-origin(a)
-      line((0, 4*belt-h), (rel: (body-l,0)), name: "top-gauge", stroke: gauge-stroke)
-      line((0, -4*belt-h),(rel: (body-l,0)), stroke: gauge-stroke)
-    }
-  )
-}
-
-#let dashed-track(
+#let track(
   a, 
-  length: 2, 
-  name: none, 
-  track-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
-  gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
-  label: none
-) = {
-  // TODO add fill option
-  import cetz.draw: *
-  let body-l = length
-  let body-h = 1
-
-  group(
-    name: name,
-    {
-      set-origin(a)  
-      line((0,body-h/2), (rel: (body-l, 0)), name: "top-line", stroke: track-stroke)
-      line((0, -body-h/2), (rel: (body-l, 0)), stroke: track-stroke)
-      gauge((0,0), length: body-l, gauge-stroke: gauge-stroke)
-      content((body-l/2,0), [#label])
-
-      anchor("default", (body-l,0))
-      anchor("end", "default")
-      anchor("start", (0,0))
-      anchor("center", (body-l/2,0))
-    }
-  )
-  
-}
-
-
-#let straight-track(
-  a, 
-  name: none, 
+  name: none,
+  curved: false,
+  z-rot: 0deg,
+  x-rot: 0deg,
+  dashed-straight: false, // TODO make sure, that there is a warning, that dashed and curve is not possible. Or set curve false, if dashed is set true - or raise a warning (I think warning is the best)
+  dashed-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
+  dashed-gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
+  dashed-length: 2,  
   track-stroke: 0.7pt + black, 
   track-fill: none,
   gauge-stroke: 2.1pt + gray,
   label: none
 ) = {
-  // To have no gauge set stroke to 0pt
-  // TODO add rotation, so that it automatically fits on a previous curve 
-  // TODO how to make set-gauge style possible, to set the style once and apply it to all elements 
-  import cetz.draw: *
-  let body-l = 2
-  let body-h = 1
-  let belt-amount = 14
-  let belt-h = body-h/belt-amount
-  group(
-    name: name,
-    {
+  // TODO Do I need to make the gauge and connectr accessible from the outside?
+  import cetz.draw:*
+  get-ctx(ctx => {
+    let style-default = (
+      length: 2,
+      height: 1,
+      track-spacing: 2,
+      belt-amount: 14,
+    )
+
+    let style = cetz.styles.resolve(ctx.style, root: "track", base: style-default)
+
+    let body-l = dashed-length // TODO I think there is a better way to define the length of the dashed segment
+    let body-h = 1
+    let belt-amount = 14
+    let belt-h = body-h/belt-amount
+    let track-spacing = 2
+    
+    let connector(a, name: none, connector-stroke:  0.5pt + black) = {
+      // TODO change crown and trunk parameters according the straight track
+      // TODO add fill option
+
+      let crown-r = 1/7 * body-h
+      let trunk-l = 3/28 * body-l
+      rect((rel: (0, -crown-r/2), to: (a)), (rel: (trunk-l+crown-r, crown-r)), name: "trunk", stroke: none)
+      circle("trunk.east", radius: crown-r, name: "crown", stroke: none)
+
+      boolean(
+        "trunk",
+        "crown",
+        op:"union",
+        name: name,
+        stroke: connector-stroke
+      )
+    }
+
+    let gauge(a, length: 2, name: none, gauge-stroke: 2.1pt + gray) = {
+      group(
+        name: name, {
+          set-origin(a)
+          line((0, 4*belt-h), (rel: (body-l,0)), name: "top-gauge", stroke: gauge-stroke)
+          line((0, -4*belt-h),(rel: (body-l,0)), stroke: gauge-stroke)
+        }
+    )
+    }
+    let dashed-track() = {
+      // TODO add fill option
+
+
+
+      group(
+        name: name,
+        {
+          set-origin(a)  
+          line((0,body-h/2), (rel: (body-l, 0)), name: "top-line", stroke: dashed-stroke)
+          line((0, -body-h/2), (rel: (body-l, 0)), stroke: dashed-stroke)
+          gauge((0,0), length: body-l, gauge-stroke: dashed-gauge-stroke)
+          content((body-l/2,0), [#label])
+
+          anchor("default", (body-l,0))
+          anchor("end", "default")
+          anchor("start", (0,0))
+          anchor("center", (body-l/2,0))
+        }
+      )
+    }
+    let straight-track() = {
+      // To have no gauge set stroke to 0pt
+      // TODO add rotation, so that it automatically fits on a previous curve 
+      // TODO how to make set-gauge style possible, to set the style once and apply it to all elements 
+
+      group(
+        name: name,
+        {
+          set-origin(a)
+          rect((0,-body-h/2), (rel: (body-l,body-h)), name:"body", stroke: none)
+          connector("body.west", name: "west-connector", connector-stroke: none)
+          connector("body.east", name: "east-connector", connector-stroke: none)
+
+          let body-east-west-connectors(fill-setting) = {
+            boolean(
+              "body",
+              "east-connector",
+              op: "union",
+              name: "body-east-con",
+              stroke: none
+            )
+            boolean(
+              "body-east-con",
+              "west-connector",
+              op: "difference",
+              name: "body-east-west-connectors",
+              stroke: track-stroke,
+              fill: fill-setting
+            )
+          }
+          body-east-west-connectors(track-fill)
+          gauge((0,0), gauge-stroke: gauge-stroke)
+          body-east-west-connectors(none)
+          content((body-l/2,0), [#label])
+
+
+          anchor("default", (body-l,0))
+
+          anchor("center", (body-l/2,0))
+          anchor("north", (body-l/2, body-h/2))
+          anchor("north-east", (body-l, body-h/2))
+          anchor("east", (body-l, 0))
+          anchor("south-east", (body-l, -body-h/2))
+          anchor("south", (body-l/2, -body-h/2))
+          anchor("south-west", (0, -body-h/2))
+          anchor("west", (0,0))
+          anchor("north-west", (0, body-h/2))
+
+          anchor("end", "default")
+          anchor("start", (0,0))
+          anchor("forward", "south-east")
+          anchor("backward", "north-west")
+
+        }
+      )  
+    }
+    let curved-track() = {
+      // TODO add rotate option
+      // TODO merge the lines
+      // TODO check if a left/right combination ends exactly at the second track
+      // TODO make it possible to change body-l and track spacing. But the ratio has to stay the same. So the curve angle stays at 45deg
+      let y = calc.sqrt(calc.pow(body-l,2)+calc.pow(track-spacing/2,2))
+
+      let alph = calc.asin((track-spacing/2)/y)
+      let bet = 180deg - 90deg - alph
+      let gam = 90deg - alph
+      let curve-angle = 180deg - 2* gam
+      
+      let middle-r = (y/2) / calc.sin(curve-angle/2)
+      let outer-r = middle-r + body-h/2
+      
       set-origin(a)
-      rect((0,-body-h/2), (rel: (body-l,body-h)), name:"body", stroke: none)
-      connector("body.west", name: "west-connector", connector-stroke: none)
-      connector("body.east", name: "east-connector", connector-stroke: none)
-
-      let body-east-west-connectors(fill-setting) = {
-        boolean(
-          "body",
-          "east-connector",
-          op: "union",
-          name: "body-east-con",
-          stroke: none
-        )
-        boolean(
-          "body-east-con",
-          "west-connector",
-          op: "difference",
-          name: "body-east-west-connectors",
-          stroke: track-stroke,
-          fill: fill-setting
-        )
+      rotate(z: z-rot, x: x-rot)
+      group(
+        name: name,
+      {
+        /* 
+        - the curve has to have the same length in x direction
+        - a left/ right combination has to have the same length as the two straigth tracks 
+        - a left right combination should end in a new track, with a good distance to the previous track*/
+        merge-path({
+          // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
+          // TODO merge path does not merge the beginning with the end properly
+          line((0, body-h/2), (rel: (0, - body-h)), name:"vertical-line")
+          arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
+          line((), (rel: (angle: curve-angle + 90deg, radius: body-h)), name: "diagonal-line")
+          arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - body-h)
+          //arc("vertical-line.start", start: 270deg, delta: 45deg, radius: outer-r - body-h, name: "inner-curve")
+          //line("outer-curve.end", "inner-curve.end", name: "diagonal-line")
+        })
+        anchor("default", "diagonal-line.mid")
+        anchor("end", "diagonal-line.mid")
+        anchor("start", (0,0))
       }
-      body-east-west-connectors(track-fill)
-      gauge((0,0), gauge-stroke: gauge-stroke)
-      body-east-west-connectors(none)
-      content((body-l/2,0), [#label])
+    )
+  }
 
-
-      anchor("default", (body-l,0))
-
-      anchor("center", (body-l/2,0))
-      anchor("north", (body-l/2, body-h/2))
-      anchor("north-east", (body-l, body-h/2))
-      anchor("east", (body-l, 0))
-      anchor("south-east", (body-l, -body-h/2))
-      anchor("south", (body-l/2, -body-h/2))
-      anchor("south-west", (0, -body-h/2))
-      anchor("west", (0,0))
-      anchor("north-west", (0, body-h/2))
-
-      anchor("end", "default")
-      anchor("start", (0,0))
-      anchor("forward", "south-east")
-      anchor("backward", "north-west")
-
+    if curved == false and dashed-straight == false {
+      straight-track()
     }
-  )
-  
-  
+    if curved == true {
+      // Even if dashed-straight is true the curve gets drawn
+      // The shape is more important than the style
+      // Currently there is no extra shape for dashed curves 
+      curved-track()
+    }
+    if dashed-straight == true and curved == false {
+      // TODO add a warning that curved has to be false to see a dashed straigth
+      dashed-track()
+    }
+  })
 }
 
 
-#let curved-track(
-  a,
-  name: none,
-  z-rot: 0deg,
-  x-rot: 0deg
-) = {
-  import cetz.draw: *
-  // TODO add rotate option
-  // TODO merge the lines
-  // TODO check if a left/right combination ends exactly at the second track
-  // TODO make it possible to change body-l and track spacing. But the ratio has to stay the same. So the curve angle stays at 45deg
-  let body-l = 2
-  let body-h = 1
-  let belt-amount = 14
-  let belt-h = body-h/belt-amount
-  let track-spacing = 2
 
-  let y = calc.sqrt(calc.pow(body-l,2)+calc.pow(track-spacing/2,2))
 
-  let alph = calc.asin((track-spacing/2)/y)
-  let bet = 180deg - 90deg - alph
-  let gam = 90deg - alph
-  let curve-angle = 180deg - 2* gam
-  
-  let middle-r = (y/2) / calc.sin(curve-angle/2)
-  let outer-r = middle-r + body-h/2
-  
-  set-origin(a)
-  rotate(z: z-rot, x: x-rot)
-  group(
-    name: name,
-    {
-      /* 
-      - the curve has to have the same length in x direction
-      - a left/ right combination has to have the same length as the two straigth tracks 
-      - a left right combination should end in a new track, with a good distance to the previous track*/
-      merge-path({
-        // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
-        // TODO merge path does not merge the beginning with the end properly
-        line((0, body-h/2), (rel: (0, - body-h)), name:"vertical-line")
-        arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
-        line((), (rel: (angle: curve-angle + 90deg, radius: body-h)), name: "diagonal-line")
-        arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - body-h)
-        //arc("vertical-line.start", start: 270deg, delta: 45deg, radius: outer-r - body-h, name: "inner-curve")
-        //line("outer-curve.end", "inner-curve.end", name: "diagonal-line")
-      })
-      anchor("default", "diagonal-line.mid")
-      anchor("end", "diagonal-line.mid")
-      anchor("start", (0,0))
-    }
-  )
-}
 
 #let calc-radius(labeling: true) = {
     import cetz.draw: *
@@ -254,14 +263,22 @@
 
 #cetz.canvas({
   import cetz.draw: *
-  calc-radius()
+  track(())
+
 })
 
-#cetz.canvas({
+
+/* #cetz.canvas({
+  import cetz.draw: *
+  calc-radius()
+
+}) */
+
+/* #cetz.canvas({
   import cetz.draw: *
   calc-radius(labeling: false)
   curved-track((0,0))
-})
+}) */
 
 /* #import "@preview/cetz:0.4.2"
 #import cetz.draw: *

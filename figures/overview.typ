@@ -8,7 +8,7 @@
     draw a track.
     the position of left connector is 0,0
    */
-  straight-track((0,0))
+  track((0,0))
 })
 
 #cetz.canvas({
@@ -19,9 +19,9 @@
     name of previous track as position for the next track
     add label, which is shown at the center of the track
    */
-  straight-track((), name: "track-1", label: [1])
-  straight-track("track-1", name: "track-2", label: [2])
-  straight-track("track-2", name: "track-3", label: [3])
+  track((), name: "track-1", label: [1])
+  track("track-1", name: "track-2", label: [2])
+  track("track-2", name: "track-3", label: [3])
 
 })
 
@@ -34,10 +34,10 @@
     disable gauge by setting the stroke to 0pt
 
    */
-  straight-track((0,0), name: "track-1", track-fill: navy)
-  straight-track("track-1", name: "track-2", track-stroke:(thickness: 0.7pt, paint: red))
-  straight-track("track-2", name: "track-3", gauge-stroke:  (thickness: 2.1pt, paint: purple, dash: "dashed"))
-    straight-track("track-3", name: "track-4", gauge-stroke: 0pt)
+  track((0,0), name: "track-1", track-fill: navy)
+  track("track-1", name: "track-2", track-stroke:(thickness: 0.7pt, paint: red))
+  track("track-2", name: "track-3", gauge-stroke:  (thickness: 2.1pt, paint: purple, dash: "dashed"))
+    track("track-3", name: "track-4", gauge-stroke: 0pt)
 })
 
 #cetz.canvas({
@@ -47,7 +47,7 @@
     use this to indicate a large amout of straigth tracks
     default length is the length of one track
    */
-  dashed-track(()) 
+  track((), dashed-straight: true) 
 })
 
 #cetz.canvas({
@@ -60,17 +60,18 @@
 
   for i in range(1, 8){
     if i == 1 {
-      straight-track((0,0), name: "track-"+str(i), label: [#i])
+      track((0,0), name: "track-"+str(i), label: [#i])
     }
     else if i==4 {
-      dashed-track(
+      track(
         "track-"+str(i - 1),
-        length: 4, 
+        dashed-straight: true,
+        dashed-length: 4, 
         name: "track-"+str(i), label: [L: 5])
     }
     else {
       let j = i+4
-      straight-track("track-"+str(i - 1), name: "track-"+str(i), label: 
+      track("track-"+str(i - 1), name: "track-"+str(i), label: 
       if i > 4 {[#j]}
       else {[#i]}
       )
@@ -84,7 +85,7 @@
     /* 
       standard anchors of typst
      */
-    straight-track((), name: "track-1")
+    track((), name: "track-1")
 
     let anchors = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west", "center")
 
@@ -101,7 +102,7 @@
       special anchors
       forward and backward can be used to place signals and so on
      */
-    straight-track((), name: "track-1")
+    track((), name: "track-1")
 
     let anchors = ("start", "end", "forward", "backward")
 
@@ -111,7 +112,7 @@
   }
 )
 
-#cetz.canvas(
+/* #cetz.canvas(
   {
     import cetz.draw: *
     /* 
@@ -119,9 +120,9 @@
      */
     connector(())
   }
-)
+) */
 
-#cetz.canvas(
+/* #cetz.canvas(
   {
     import cetz.draw: *
     /* 
@@ -129,9 +130,9 @@
      */
     gauge(())
   }
-)
+) */
 
-#cetz.canvas({
+ #cetz.canvas({
   import cetz.draw: *
 
   /* 
@@ -141,17 +142,18 @@
   let draw-track-series(a) = {
     for i in range(1, 8){
       if i == 1 {
-        straight-track(a, name: "track-"+str(i), label: [#i])
+        track(a, name: "track-"+str(i), label: [#i])
       }
       else if i==4 {
-        dashed-track(
+        track(
           "track-"+str(i - 1),
-          length: 4, 
+          dashed-straight: true,
+          dashed-length: 4, 
           name: "track-"+str(i), label: [L: 5])
       }
       else {
         let j = i+4
-        straight-track("track-"+str(i - 1), name: "track-"+str(i), label: 
+        track("track-"+str(i - 1), name: "track-"+str(i), label: 
         if i > 4 {[#j]}
         else {[#i]}
         )
@@ -161,20 +163,19 @@
   line((0, 1), (10,1))
   draw-track-series((0,0))
   draw-track-series((0,2))
-  curved-track((0,0), name: "curve-1")
+  track((0,0), curved: true, name: "curve-1")
   circle("curve-1.end", radius: 0.1, stroke: none, fill: red)
-  curved-track("curve-1", x-rot: 180deg, z-rot: 53.15deg)
+  track("curve-1", curved: true, x-rot: 180deg, z-rot: 53.15deg)
   
 })
 
 #cetz.canvas({
   import cetz.draw: *
-  curved-track((0,0), name: "curve-1")
-  curved-track("curve-1", z-rot: 53.15deg, name: "curve-2")
-  curved-track("curve-2", z-rot: 53.15deg, name: "curve-3")
-  curved-track("curve-3", z-rot: 53.15deg, name: "curve-4")
+  track((0,0), curved: true, name: "curve-1")
+  track("curve-1", curved: true,  z-rot: 53.15deg, name: "curve-2")
+  track("curve-2", curved: true, z-rot: 53.15deg, name: "curve-3")
+  track("curve-3", curved: true,  z-rot: 53.15deg, name: "curve-4")
 })
-
 
 //--------------------------------------------------------------------------
 
@@ -189,7 +190,7 @@
 
 #import "@preview/cetz:0.4.2"
 #import cetz.draw: *
-#import "../cetz-templates/tracks.typ": straight-segment, curve-segment, straight-track
+#import "../cetz-templates/tracks.typ": straight-segment, curve-segment, track
 #import "../cetz-templates/train.typ": train
 
 #set page(width: auto, height: auto, margin: 8mm)
@@ -503,8 +504,8 @@
   )
 })
 
-#scene("straight-track row", () => {
-  straight-track(
+#scene("track row", () => {
+  track(
     0,
     0,
     track-begin: 0,
@@ -518,8 +519,8 @@
 
 == Trains
 
-#scene("train on straight-track", () => {
-  straight-track(
+#scene("train on track", () => {
+  track(
     0,
     0,
     track-begin: 0,

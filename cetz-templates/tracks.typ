@@ -8,16 +8,16 @@
   a, 
   name: none,
   curved: false,
-  z-rot: 0deg,
-  x-rot: 0deg,
-  dashed-straight: false, // TODO make sure, that there is a warning, that dashed and curve is not possible. Or set curve false, if dashed is set true - or raise a warning (I think warning is the best)
-  dashed-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
-  dashed-gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
-  dashed-length: 2,  
+  z-rot: 0deg, // TODO automise and delete
+  x-rot: 0deg, // TODO automise and delete
+  dashed-straight: false,
+  label: none,
+  dashed-track-stroke: auto,
+  dashed-gauge-stroke: auto,
+  dashed-length: auto,  
   track-stroke: auto, 
   track-fill: none,
   gauge-stroke: auto,
-  label: none,
   length: auto,
   height: auto,
   track-spacing: auto,
@@ -32,7 +32,11 @@
       height: 1,
       track-spacing: 2,
       belt-amount: 14, // TODO Should I make this private, sos that no one can change this value?
-      stroke: 0.7pt + black,
+      track-stroke: 0.7pt + black,
+      gauge-stroke: 2.1pt + gray,
+      dashed-track-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
+      dashed-gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
+      dashed-length: 2, 
     )
 
     let style-segment = (
@@ -40,19 +44,15 @@
       height: height,
       track-spacing: track-spacing,
       belt-amount: belt-amount,
-      stroke: track-stroke,
+      track-stroke: track-stroke,
+      gauge-stroke: gauge-stroke,
+      dashed-track-stroke: dashed-track-stroke,
+      dashed-gauge-stroke: dashed-gauge-stroke,
+      dashed-length: dashed-length
     )
 
     let track-style = cetz.styles.resolve(ctx.style, root: "track", base: style-default, merge: style-segment)
 
-    let gauge-default = (
-        stroke: 2.1pt + gray
-      )
-
-    let gauge-segment = (
-        stroke: gauge-stroke
-      )
-    let gauge-style = cetz.styles.resolve(ctx.style, root: "gauge", base: gauge-default, merge: gauge-segment) // TODO how do I nest this inside track?
 
     let belt-h = track-style.height/track-style.belt-amount
   
@@ -75,35 +75,35 @@
       )
     }
 
-    let gauge(a, name: none) = {
+    let gauge(a, length, stroke, name: none) = {
 
       
       group(
         name: name, {
           set-origin(a)
-          line((0, 4*belt-h), (rel: (track-style.length,0)), name: "top-gauge", stroke: gauge-style.stroke)
-          line((0, -4*belt-h),(rel: (track-style.length,0)), stroke: gauge-style.stroke)
+          line((0, 4*belt-h), (rel: (length,0)), name: "top-gauge", stroke: stroke)
+          line((0, -4*belt-h),(rel: (length,0)), stroke: stroke)
         }
     )
     }
     let dashed-track() = {
       // TODO add fill option
-
-
-
       group(
         name: name,
         {
           set-origin(a)  
-          line((0,track-style.height/2), (rel: (dashed-length, 0)), name: "top-line", stroke: dashed-stroke)
-          line((0, -track-style.height/2), (rel: (dashed-length, 0)), stroke: dashed-stroke)
-          gauge((0,0))
-          content((dashed-length/2,0), [#label])
+          line((0,track-style.height/2), (rel: (track-style.dashed-length, 0)), name: "top-line", stroke: track-style.dashed-track-stroke)
+          line((0, -track-style.height/2), (rel: (track-style.dashed-length, 0)), stroke: track-style.dashed-track-stroke)
+          gauge((0,0), track-style.dashed-length, track-style.dashed-gauge-stroke)
+          content((track-style.dashed-length/2,0), [#label])
 
-          anchor("default", (dashed-length,0))
+          anchor("default", (track-style.dashed-length,0))
           anchor("end", "default")
           anchor("start", (0,0))
-          anchor("center", (dashed-length/2,0))
+          anchor("center", (track-style.dashed-length/2,0))
+
+          anchor("track-spacing-south", (0,-track-style.track-spacing))
+          anchor("track-spacing-north", (0,track-style.track-spacing))
         }
       )
     }
@@ -133,12 +133,12 @@
               "west-connector",
               op: "difference",
               name: "body-east-west-connectors",
-              stroke: track-style.stroke,
+              stroke: track-style.track-stroke,
               fill: fill-setting
             )
           }
           body-east-west-connectors(track-fill)
-          gauge((0,0))
+          gauge((0,0), track-style.length, track-style.gauge-stroke)
           body-east-west-connectors(none)
           content((track-style.length/2,0), [#label])
 
@@ -159,6 +159,9 @@
           anchor("start", (0,0))
           anchor("forward", "south-east")
           anchor("backward", "north-west")
+
+          anchor("track-spacing-south", (0,-track-style.track-spacing))
+          anchor("track-spacing-north", (0,track-style.track-spacing))
 
         }
       )  
@@ -205,7 +208,7 @@
   }
 
     if debug-resolve == true {
-      content((0,0), [#gauge-style])
+      content((0,0), [#track-style])
     }
     else if curved == false and dashed-straight == false {
       straight()

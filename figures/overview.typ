@@ -13,9 +13,12 @@
   track("track-1", length: 5)
 })
 
+
+
 #cetz.canvas({
   import cetz.draw: *
-  /* 
+
+    /* 
     series of tracks (empty bracket () uses a prevoious coordinate - if there is none it uses 0,0)
     add a name
     name of previous track as position for the next track
@@ -25,44 +28,36 @@
   track("track-1", name: "track-2", label: [2])
   track("track-2", name: "track-3", label: [3])
 
-})
-
-#cetz.canvas({
-  import cetz.draw: *
   /* 
+    distance between two parallel tracks via the anchor track-spacing-south - you can variate the spacing with the variable
     fill a track
     change stroke of track (use on-layer to have the west connector beneath the previous)
     change stroke of gauge
     disable gauge by setting the stroke to 0pt
 
    */
-  track((0,0), name: "track-1", track-fill: navy)
-  track("track-1", name: "track-2", track-stroke:(thickness: 0.7pt, paint: red))
-  track("track-2", name: "track-3", gauge-stroke:  (thickness: 2.1pt, paint: purple, dash: "dashed"))
-    track("track-3", name: "track-4", gauge-stroke: 0pt)
-})
-
-#cetz.canvas({
-  import cetz.draw: *
-  /* 
-    draw a dashed track
-    use this to indicate a large amout of straigth tracks
-    default length is the length of one track
-   */
-  track((), dashed-straight: true) 
-})
-
-#cetz.canvas({
-  import cetz.draw: *
+  track("track-1.track-spacing-south", name: "track-4", track-fill: navy)
+  track("track-4", name: "track-5", track-stroke:(thickness: 0.7pt, paint: red))
+  track("track-5", name: "track-6", gauge-stroke:  (thickness: 2.1pt, paint: purple, dash: "dashed"))
+  track("track-6", name: "track-7", gauge-stroke: 0pt)
 
   /* 
-    use a loop to have less work
-    change the langth of the dashed segment 
-   */
+  draw a dashed track
+  use this to indicate a large amout of straigth tracks
+  default length is the length of one track
+  */
+
+  // TODO if I want to add 2*track between a track, because there will come another one in between I could do: (rel: (0, - 2 * track-spacing), to: "relative-track.start"). But how can I get a variable out of tracks outside the functions? 
+  track("track-4.track-spacing-south", dashed-straight: true, name: "dashed-track") 
+
+  /* 
+  use a loop to have less work
+  change the langth of the dashed segment 
+  */
 
   for i in range(1, 8){
     if i == 1 {
-      track((0,0), name: "track-"+str(i), label: [#i])
+      track("dashed-track.track-spacing-south", name: "track-"+str(i), label: [#i])
     }
     else if i==4 {
       track(
@@ -80,6 +75,7 @@
     }
   }
 })
+
 
 #cetz.canvas(
   {
@@ -106,10 +102,10 @@
      */
     track((), name: "track-1")
 
-    let anchors = ("start", "end", "forward", "backward")
+    let anchors = ("start", "end", "forward", "backward", "track-spacing-south", "track-spacing-north")
 
     for name in anchors {
-      content("track-1."+name, box(inset: 1pt, fill: white, text(8pt, [#name])), angle: -30deg)
+      content("track-1."+name, box(inset: 1pt, fill: white, text(8pt, blue, [#name])), angle: -30deg)
     }
   }
 )
@@ -139,35 +135,44 @@
 
   /* 
     test a good distance between two straight tracks
+    implement a function to draw a track-series.
+    add anchor - to use the track-spacing anchor of the track function also for a series
    */
 
   set-style(track: (track-spacing:2))
 
-  let draw-track-series(a) = {
-    for i in range(1, 8){
-      if i == 1 {
-        track(a, name: "track-"+str(i), label: [#i])
+  let draw-track-series(a, name: none) = {
+    group(
+      name: name,
+      {
+        for i in range(1, 8){
+          if i == 1 {
+            track(a, name: "track-"+str(i), label: [#i])
+          }
+          else if i==4 {
+            track(
+              "track-"+str(i - 1),
+              dashed-straight: true,
+              dashed-length: 4, 
+              name: "track-"+str(i), label: [L: 5])
+          }
+          else {
+            let j = i+4
+            track("track-"+str(i - 1), name: "track-"+str(i), label: 
+            if i > 4 {[#j]}
+            else {[#i]}
+            )
+          }
+        }
+        anchor("track-spacing-south", "track-1.track-spacing-south")
       }
-      else if i==4 {
-        track(
-          "track-"+str(i - 1),
-          dashed-straight: true,
-          dashed-length: 4, 
-          name: "track-"+str(i), label: [L: 5])
-      }
-      else {
-        let j = i+4
-        track("track-"+str(i - 1), name: "track-"+str(i), label: 
-        if i > 4 {[#j]}
-        else {[#i]}
-        )
-      }
-    }
+    )
+
   }
-  line((0, 1), (10,1))
-  draw-track-series((0,0))
-  draw-track-series((0,2))
-  track((0,0), curved: true, name: "curve-1")
+  line((0, -1), (10,-1))
+  draw-track-series((0,0), name: "sequence-1")
+  draw-track-series("sequence-1.track-spacing-south", name: "sequence-2")
+  track("sequence-1.track-spacing-south", curved: true, name: "curve-1")
   circle("curve-1.end", radius: 0.1, stroke: none, fill: red)
   track("curve-1", curved: true, x-rot: 180deg, z-rot: 53.15deg)
   

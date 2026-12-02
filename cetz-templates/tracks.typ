@@ -1,16 +1,14 @@
 
 #import "@preview/cetz:0.5.3"
-// TODO How to define global style settings, which can be overritten locally? Can I acces in a function had global variables? And then put them or the overritten variable in a local variable, so that the function don't access the global variables directly
-
 // TODO how to set the style of the label global?
 
 #let track(
-  a, 
+  a, // TODO rename (origin)
   name: none,
   curved: false,
   z-rot: 0deg, // TODO automise and delete
   x-rot: 0deg, // TODO automise and delete
-  dashed-straight: false,
+  dashed-straight: false, // TODO name only dashed and raise an error if curve is also true. We don't need a dashed curve
   label: none,
   dashed-track-stroke: auto,
   dashed-gauge-stroke: auto,
@@ -23,6 +21,11 @@
   track-spacing: auto,
   belt-amount:auto,
   debug-resolve: false // TODO delete
+  /* 
+  Idea for the rotation: orientate at the concept of context: you have to enter a second coordinate odr an angle. I would need additionally a direction for the curve (left/right in draw direction )
+  
+   */
+
 ) = {
   // TODO Do I need to make the gauge and connectr accessible from the outside?
   import cetz.draw:*
@@ -37,7 +40,7 @@
       track-fill: none,
       dashed-track-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
       dashed-gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
-      dashed-length: 2, 
+      dashed-length: 2, // TODO parameter length übernehmen. 
     )
 
     let style-segment = (
@@ -64,7 +67,7 @@
       // TODO add fill option
 
       let crown-r = 1/7 * track-style.height
-      let trunk-l = 3/28 * track-style.length // TODO this definition is a problem if I change only the length. Then it doesn't get propotional larger, because the height don't change. Adapt so that it changes propotionally
+      let trunk-l = 3/28 * track-style.length // TODO this definition is a problem if I change only the length. Then it doesn't get propotional larger, because the height don't change. Adapt so that it changes propotionally - length should depend on height 
       rect((rel: (0, -crown-r/2), to: (a)), (rel: (trunk-l+crown-r, crown-r)), name: "trunk", stroke: none)
       circle("trunk.east", radius: crown-r, name: "crown", stroke: none)
 
@@ -142,7 +145,7 @@
           body-east-west-connectors(track-style.track-fill)
           gauge((0,0), track-style.length, track-style.gauge-stroke)
           body-east-west-connectors(none)
-          content((track-style.length/2,0), [#label])
+          content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
 
 
           anchor("default", (track-style.length,0))
@@ -315,6 +318,18 @@
   calc-radius(labeling: false)
   track((0,0), curved:true)
 })
+
+
+/* BRAINSTORM mit MArtin
+track-segment nennen, damit man noch nen layer drüber legen kann
+
+curve: true - ersetzen durch curv: left/right
+
+statt elementeweise definieren: Anfang und ende festlegen und menge an Elementen angeben - darüber länge eines elements festlegen
+
+
+ */
+
 
 /* #import "@preview/cetz:0.4.2"
 #import cetz.draw: *

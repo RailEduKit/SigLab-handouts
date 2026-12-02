@@ -16,7 +16,7 @@
   dashed-gauge-stroke: auto,
   dashed-length: auto,  
   track-stroke: auto, 
-  track-fill: none,
+  track-fill: auto,
   gauge-stroke: auto,
   length: auto,
   height: auto,
@@ -30,10 +30,11 @@
     let style-default = (
       length: 2,
       height: 1,
-      track-spacing: 2,
+      track-spacing: 1.6569,
       belt-amount: 14, // TODO Should I make this private, sos that no one can change this value?
       track-stroke: 0.7pt + black,
       gauge-stroke: 2.1pt + gray,
+      track-fill: none,
       dashed-track-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
       dashed-gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
       dashed-length: 2, 
@@ -46,6 +47,7 @@
       belt-amount: belt-amount,
       track-stroke: track-stroke,
       gauge-stroke: gauge-stroke,
+      track-fill: track-fill,
       dashed-track-stroke: dashed-track-stroke,
       dashed-gauge-stroke: dashed-gauge-stroke,
       dashed-length: dashed-length
@@ -53,7 +55,7 @@
 
     let track-style = cetz.styles.resolve(ctx.style, root: "track", base: style-default, merge: style-segment)
 
-
+    let ratio-track-spacing-length = 0.8284 // track-spacing = 0.8284*length
     let belt-h = track-style.height/track-style.belt-amount
   
     
@@ -137,7 +139,7 @@
               fill: fill-setting
             )
           }
-          body-east-west-connectors(track-fill)
+          body-east-west-connectors(track-style.track-fill)
           gauge((0,0), track-style.length, track-style.gauge-stroke)
           body-east-west-connectors(none)
           content((track-style.length/2,0), [#label])
@@ -166,6 +168,7 @@
         }
       )  
     }
+
     let curve() = {
       // TODO add rotate option
       // TODO merge the lines
@@ -181,8 +184,7 @@
       let middle-r = (y/2) / calc.sin(curve-angle/2)
       let outer-r = middle-r + track-style.height/2
       
-      set-origin(a)
-      rotate(z: z-rot, x: x-rot)
+
       group(
         name: name,
       {
@@ -190,6 +192,8 @@
         - the curve has to have the same length in x direction
         - a left/ right combination has to have the same length as the two straigth tracks 
         - a left right combination should end in a new track, with a good distance to the previous track*/
+        set-origin(a)
+        rotate(z: z-rot, x: x-rot)
         merge-path({
           // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
           // TODO merge path does not merge the beginning with the end properly
@@ -233,15 +237,15 @@
 
 
 #let calc-radius(labeling: true) = {
-    import cetz.draw: *
+  import cetz.draw: *
   // TODO find the relation between L and h(track-spacing) so curve angle is 45 deg
-  let track-style.length = 2
-  let track-style.height = 1
+  let body-l = 2
+  let body-h = 1
   let belt-amount = 14
-  let belt-h = track-style.height/belt-amount
+  let belt-h = body-h/belt-amount
   let track-spacing = 2
 
-  let y = calc.sqrt(calc.pow(track-style.length,2)+calc.pow(track-spacing/2,2))
+  let y = calc.sqrt(calc.pow(body-l,2)+calc.pow(track-spacing/2,2))
 
   let alph = calc.asin((track-spacing/2)/y)
   let bet = 180deg - 90deg - alph
@@ -249,15 +253,15 @@
   let curve-angle = 180deg - 2* gam
   
   let middle-r = (y/2) / calc.sin(curve-angle/2)
-  let outer-r = middle-r + track-style.height/2
+  let outer-r = middle-r + body-h/2
 
   set-style(line: (stroke: gray))
 
   circle((0,0), radius: 0.1, stroke: none, fill: blue, name: "origin")
-  circle((rel: (track-style.length, track-spacing/2)), radius: 0.1, stroke: none, fill: blue, name: "mid-point")
+  circle((rel: (body-l, track-spacing/2)), radius: 0.1, stroke: none, fill: blue, name: "mid-point")
   circle((rel: (0, middle-r), to: "origin"), radius: 0.1, stroke: none, fill: blue, name: "circle-center")
 
-  line("origin", (track-style.length, 0), name: "L")
+  line("origin", (body-l, 0), name: "L")
   line("L.end", "mid-point", name: "h")
   line("origin", "mid-point", name: "y")
   line("origin", (rel: (0,middle-r)), name: "radius-vertical")
@@ -300,17 +304,17 @@
 })
 
 
-/* #cetz.canvas({
+#cetz.canvas({
   import cetz.draw: *
   calc-radius()
 
-}) */
+})
 
-/* #cetz.canvas({
+#cetz.canvas({
   import cetz.draw: *
   calc-radius(labeling: false)
-  curved-track((0,0))
-}) */
+  track((0,0), curved:true)
+})
 
 /* #import "@preview/cetz:0.4.2"
 #import cetz.draw: *

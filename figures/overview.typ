@@ -139,8 +139,6 @@
     add anchor - to use the track-spacing anchor of the track function also for a series
    */
 
-  set-style(track: (track-spacing:2))
-
   let draw-track-series(a, name: none) = {
     group(
       name: name,
@@ -169,21 +167,21 @@
     )
 
   }
-  line((0, -1), (10,-1))
+  line((0, -1.6569/2), (10,-1.6569/2), stroke: gray)
   draw-track-series((0,0), name: "sequence-1")
   draw-track-series("sequence-1.track-spacing-south", name: "sequence-2")
   track("sequence-1.track-spacing-south", curved: true, name: "curve-1")
   circle("curve-1.end", radius: 0.1, stroke: none, fill: red)
-  track("curve-1", curved: true, x-rot: 180deg, z-rot: 53.15deg)
+  track("curve-1", curved: true, x-rot: 180deg, z-rot: 45deg)
   
 })
 
 #cetz.canvas({
   import cetz.draw: *
   track((0,0), curved: true, name: "curve-1")
-  track("curve-1", curved: true,  z-rot: 53.15deg, name: "curve-2")
-  track("curve-2", curved: true, z-rot: 53.15deg, name: "curve-3")
-  track("curve-3", curved: true,  z-rot: 53.15deg, name: "curve-4")
+  track("curve-1", curved: true,  z-rot: 45deg, name: "curve-2")
+  track("curve-2", curved: true, z-rot: 2*45deg, name: "curve-3")
+  track("curve-3", curved: true,  z-rot: 3*45deg, name: "curve-4")
 })
 
 //--------------------------------------------------------------------------

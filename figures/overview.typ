@@ -140,6 +140,7 @@
    */
 
   let draw-track-series(a, name: none) = {
+    set-style(track: (track-fill: blue))
     group(
       name: name,
       {
@@ -182,6 +183,16 @@
   track("curve-1", curved: true,  z-rot: 45deg, name: "curve-2")
   track("curve-2", curved: true, z-rot: 2*45deg, name: "curve-3")
   track("curve-3", curved: true,  z-rot: 3*45deg, name: "curve-4")
+})
+
+
+#cetz.canvas({
+  import cetz.draw: *
+  track((), name: "track-1")
+  track("track-1.track-spacing-south", curved: true, name: "curve-1")
+  
+
+
 })
 
 //--------------------------------------------------------------------------

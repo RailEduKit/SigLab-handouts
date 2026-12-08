@@ -29,7 +29,7 @@
 ) = {
   // TODO Do I need to make the gauge and connectr accessible from the outside?
   import cetz.draw:*
-  get-ctx(ctx => {    
+  get-ctx(ctx => {   
     let style-default = (
       length: 2,
       height: 1,
@@ -40,7 +40,7 @@
       track-fill: none,
       dashed-track-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
       dashed-gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
-      dashed-length: 2, // TODO parameter length übernehmen. 
+      dashed-length: 2, // TODO access the value of length, so that dashed-length changes globally, when the length get changed globally
     )
 
     let style-segment = (
@@ -65,9 +65,10 @@
     let connector(a, name: none, connector-stroke:  0.5pt + black) = {
       // TODO change crown and trunk parameters according the straight track
       // TODO add fill option
-
+      // TODO if I put the boolean into a group, I cant use the boolean in straigth and curve. 
+      // TODO If I only put the elements into a group and use boolean outsite the group I can't access the elements inside the group
       let crown-r = 1/7 * track-style.height
-      let trunk-l = 3/28 * track-style.length // TODO this definition is a problem if I change only the length. Then it doesn't get propotional larger, because the height don't change. Adapt so that it changes propotionally - length should depend on height 
+      let trunk-l = 3/14 * track-style.height // TODO this definition is a problem if I change only the length. Then it doesn't get propotional larger, because the height don't change. Adapt so that it changes propotionally - length should depend on height 
       rect((rel: (0, -crown-r/2), to: (a)), (rel: (trunk-l+crown-r, crown-r)), name: "trunk", stroke: none)
       circle("trunk.east", radius: crown-r, name: "crown", stroke: none)
 
@@ -81,16 +82,27 @@
     }
 
     let gauge(a, length, stroke, name: none) = {
-
-      
       group(
-        name: name, {
+        name: name, 
+        {
           set-origin(a)
           line((0, 4*belt-h), (rel: (length,0)), name: "top-gauge", stroke: stroke)
           line((0, -4*belt-h),(rel: (length,0)), stroke: stroke)
         }
-    )
+      )
     }
+
+    let gauge-curved(a, length, middle-r, curve-angle, stroke, name: none) = {
+      group(
+        name: name, 
+        {
+          set-origin(a)
+          arc((0, 4*belt-h), start: 270deg, delta: curve-angle, radius: middle-r - 4*belt-h, stroke: stroke)
+          arc((0, - 4*belt-h), start: 270deg, delta: curve-angle, radius: middle-r + 4*belt-h, stroke: stroke)
+        }
+      )
+    }
+
     let dashed-track() = {
       // TODO add fill option
       group(
@@ -177,6 +189,7 @@
       // TODO merge the lines
       // TODO check if a left/right combination ends exactly at the second track
       // TODO make it possible to change track-style.length and track spacing. But the ratio has to stay the same. So the curve angle stays at 45deg
+      // TODO set style either set track-spacing or the curve angle. Implement two ways of calculation. One to calculate the track spacing if angle is given and one to calculate the angle if the track spacing is given
       let y = calc.sqrt(calc.pow(track-style.length,2)+calc.pow(track-style.track-spacing/2,2))
 
       let alph = calc.asin((track-style.track-spacing/2)/y)
@@ -197,18 +210,57 @@
         - a left right combination should end in a new track, with a good distance to the previous track*/
         set-origin(a)
         rotate(z: z-rot, x: x-rot)
-        merge-path({
-          // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
-          // TODO merge path does not merge the beginning with the end properly
-          line((0, track-style.height/2), (rel: (0, - track-style.height)), name:"vertical-line")
-          arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
-          line((), (rel: (angle: curve-angle + 90deg, radius: track-style.height)), name: "diagonal-line")
-          arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - track-style.height)
-          //arc("vertical-line.start", start: 270deg, delta: 45deg, radius: outer-r - track-style.height, name: "inner-curve")
-          //line("outer-curve.end", "inner-curve.end", name: "diagonal-line")
-        })
-        anchor("default", "diagonal-line.mid")
-        anchor("end", "diagonal-line.mid")
+        group(
+          name: "body-curved",
+          {
+            
+            merge-path(
+              close: true,
+              stroke: none,
+              {
+              // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
+              // TODO merge path does not merge the beginning with the end properly
+              // 
+              
+              line((0, track-style.height/2), (rel: (0, - track-style.height)), name:"vertical-line")
+              arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
+              line((), (rel: (angle: curve-angle + 90deg, radius: track-style.height)), name: "diagonal-line")
+              arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - track-style.height)
+            })
+            anchor("west", (0,0))
+            anchor("east", "diagonal-line.mid")
+          }
+        )
+        connector("body-curved.west", name: "west-connector", connector-stroke: none)
+        rotate(z: curve-angle) // TODO is there a better way to turn the connector, than change the rotation twice? If I put the connector into a group the boolean doesn't work anymore
+        connector("body-curved.east", connector-stroke: none, name: "east-connector")
+        rotate(z: - curve-angle)
+
+        let body-curved-connectors(fill-setting) = {
+          // TODO boolean throws an error, because body curved
+          boolean(
+            "body-curved",
+            "east-connector",
+            op: "union",
+            name: "body-east-con",
+            stroke: none
+          )
+          boolean(
+            "body-east-con",
+            "west-connector",
+            op: "difference",
+            name: "body-curved-connectors",
+            stroke: track-style.track-stroke,
+            fill: fill-setting
+          )
+        }
+        body-curved-connectors(track-style.track-fill)
+        gauge-curved((0,0), track-style.length, middle-r, curve-angle, track-style.gauge-stroke)
+        body-curved-connectors(none)
+        content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
+
+        anchor("default", "body-curved.diagonal-line.mid")
+        anchor("end", "body-curved.diagonal-line.mid")
         anchor("start", (0,0))
       }
     )

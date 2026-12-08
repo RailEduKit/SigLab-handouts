@@ -36,7 +36,7 @@
       track-spacing: 1.6569,
       belt-amount: 14, // TODO Should I make this private, sos that no one can change this value?
       track-stroke: 0.7pt + black,
-      gauge-stroke: 2.1pt + gray,
+      gauge-stroke: 2.1pt + gray, // TODO the thickness should depend on the belt height
       track-fill: none,
       dashed-track-stroke: (paint: black, thickness: 0.7pt, dash: "dashed"),
       dashed-gauge-stroke: (paint: gray, thickness: 2.1pt, dash: "dashed"),
@@ -225,15 +225,13 @@
               line((0, track-style.height/2), (rel: (0, - track-style.height)), name:"vertical-line")
               arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
               line((), (rel: (angle: curve-angle + 90deg, radius: track-style.height)), name: "diagonal-line")
-              arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - track-style.height)
+              arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - track-style.height, name: "inner-curve")
             })
-            anchor("west", (0,0))
-            anchor("east", "diagonal-line.mid")
           }
         )
-        connector("body-curved.west", name: "west-connector", connector-stroke: none)
+        connector("body-curved.vertical-line.mid", name: "west-connector", connector-stroke: none)
         rotate(z: curve-angle) // TODO is there a better way to turn the connector, than change the rotation twice? If I put the connector into a group the boolean doesn't work anymore
-        connector("body-curved.east", connector-stroke: none, name: "east-connector")
+        connector("body-curved.diagonal-line.mid", connector-stroke: none, name: "east-connector")
         rotate(z: - curve-angle)
 
         let body-curved-connectors(fill-setting) = {
@@ -259,9 +257,33 @@
         body-curved-connectors(none)
         content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
 
-        anchor("default", "body-curved.diagonal-line.mid")
-        anchor("end", "body-curved.diagonal-line.mid")
-        anchor("start", (0,0))
+        arc((0,0), start: 270deg, delta: curve-angle, radius: middle-r, name: "help-arc", stroke: none)
+
+        
+
+        anchor("center", "help-arc.mid")
+        anchor("north", "body-curved.inner-curve.mid") // TODO rename to inner-mid?
+        anchor("north-east", "body-curved.inner-curve.start") // TODO rename to inner-end
+        anchor("east", "body-curved.diagonal-line.mid") // TODO rename to end
+        anchor("south-east", "body-curved.outer-curve.end") // TODO rename to outer-end? - and so on
+        anchor("south", "body-curved.outer-curve.mid")
+        anchor("south-west", "body-curved.outer-curve.start")
+        anchor("west", "body-curved.vertical-line.mid")
+        anchor("north-west", "body-curved.vertical-line.start")
+
+        anchor("end", "east")
+        anchor("start", "west")
+        anchor("forward", "south-east")
+        anchor("backward", "north-west")
+ 
+        anchor("track-spacing-south", (0,-track-style.track-spacing))
+        anchor("track-spacing-north", (0,track-style.track-spacing))
+
+        anchor("default", "end")
+
+        // anchor("default", "body-curved.diagonal-line.mid")
+        // anchor("end", "body-curved.diagonal-line.mid")
+        // anchor("start", (0,0))
       }
     )
   }
@@ -375,7 +397,7 @@
 /* BRAINSTORM mit MArtin
 track-segment nennen, damit man noch nen layer drüber legen kann
 
-curve: true - ersetzen durch curv: left/right
+curved: true - ersetzen durch curv: left/right
 
 statt elementeweise definieren: Anfang und ende festlegen und menge an Elementen angeben - darüber länge eines elements festlegen
 
@@ -463,7 +485,7 @@ statt elementeweise definieren: Anfang und ende festlegen und menge an Elementen
   )
 }
 
-/// BRIO type-E curve: 1/8 circle (45°). Centerline radius is 202 mm relative to
+/// BRIO type-E curved: 1/8 circle (45°). Centerline radius is 202 mm relative to
 /// type-A length 144 mm (= `connector.segment-width`). `direction` is `"left"`
 /// (toward +y) or `"right"` (toward -y) for travel in +x at the entry end.
 #let curve-segment(

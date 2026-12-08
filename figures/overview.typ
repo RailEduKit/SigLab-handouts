@@ -116,7 +116,7 @@
     /* 
       standard anchors of typst
      */
-    track((), curved: true, name: "track-1")
+    track((), curved: "left", name: "track-1")
 
     let anchors = (
       "north", 
@@ -147,7 +147,7 @@
       special anchors
       forward and backward can be used to place signals and so on
      */
-    track((), curved: true, name: "track-1")
+    track((), curved: "left", name: "track-1")
 
     let anchors = (
       "start", 
@@ -174,7 +174,7 @@
   }
 ) */
 
-/* #cetz.canvas(
+/*#cetz.canvas(
   {
     import cetz.draw: *
     /* 
@@ -184,7 +184,7 @@
   }
 ) */
 
- #cetz.canvas({
+#cetz.canvas({
   import cetz.draw: *
 
   /* 
@@ -225,25 +225,25 @@
   line((0, -1.6569/2), (10,-1.6569/2), stroke: gray)
   draw-track-series((0,0), name: "sequence-1")
   draw-track-series("sequence-1.track-spacing-south", name: "sequence-2")
-  track("sequence-1.track-spacing-south", curved: true, name: "curve-1")
+  track("sequence-1.track-spacing-south", curved: "left", name: "curve-1")
   circle("curve-1.end", radius: 0.1, stroke: none, fill: red)
-  track("curve-1", curved: true, x-rot: 180deg, z-rot: 45deg)
+  track("curve-1", curved: "right", z-rot: 45deg)
   
 })
 
 #cetz.canvas({
   import cetz.draw: *
-  track((0,0), curved: true, name: "curve-1")
-  track("curve-1", curved: true,  z-rot: 45deg, name: "curve-2")
-  track("curve-2", curved: true, z-rot: 2*45deg, name: "curve-3")
-  track("curve-3", curved: true,  z-rot: 3*45deg, name: "curve-4")
+  track((0,0), curved: "left", name: "curve-1")
+  track("curve-1", curved: "left",  z-rot: 45deg, name: "curve-2")
+  track("curve-2", curved: "left", z-rot: 2*45deg, name: "curve-3")
+  track("curve-3", curved: "left",  z-rot: 3*45deg, name: "curve-4")
 })
 
 
 #cetz.canvas({
   import cetz.draw: *
   track((), name: "track-1")
-  track("track-1.track-spacing-south", curved: true, name: "curve-1")
+  track("track-1.track-spacing-south", curved: "left", name: "curve-1")
   
 
 

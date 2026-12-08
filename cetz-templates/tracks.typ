@@ -5,9 +5,8 @@
 #let track(
   a, // TODO rename (origin)
   name: none,
-  curved: false,
+  curved: "straight", // TODO raise an error if straight, left or right is written wrong
   z-rot: 0deg, // TODO automise and delete
-  x-rot: 0deg, // TODO automise and delete
   dashed-straight: false, // TODO name only dashed and raise an error if curve is also true. We don't need a dashed curve
   label: none,
   dashed-track-stroke: auto,
@@ -209,7 +208,14 @@
         - a left/ right combination has to have the same length as the two straigth tracks 
         - a left right combination should end in a new track, with a good distance to the previous track*/
         set-origin(a)
-        rotate(z: z-rot, x: x-rot)
+
+        if curved == "left" {
+          rotate(z: z-rot)
+        }
+        if curved == "right" {
+          rotate(z: z-rot, x: 180deg)
+        }
+
         group(
           name: "body-curved",
           {
@@ -291,16 +297,16 @@
     if debug-resolve == true {
       content((0,0), [#track-style])
     }
-    else if curved == false and dashed-straight == false {
+    else if curved == "straight" and dashed-straight == false {
       straight()
     }
-    else if curved == true {
+    else if curved == "left" or curved == "right" {
       // Even if dashed-straight is true the curve gets drawn
       // The shape is more important than the style
       // Currently there is no extra shape for dashed curves 
       curve()
     }
-    else if dashed-straight == true and curved == false {
+    else if dashed-straight == true and curved == "straight" {
       // TODO add a warning that curved has to be false to see a dashed straigth
       dashed-track()
     }

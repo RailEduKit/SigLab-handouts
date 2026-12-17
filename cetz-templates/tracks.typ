@@ -2,6 +2,134 @@
 #import "@preview/cetz:0.5.3"
 // TODO how to set the style of the label global?
 
+
+/* The idea is to have seperat function for gauge, curve-outline and straight-outline. These function contain the basic shapes. Thus they are closed and can be used for booleans. In the track function the shapes will be combined, the anchors are added and the function provide set style, which will get passed to the contour functions */
+
+#let get-curve-parameters(length, track-spacing)={
+  // This doesn't work yet
+  // TODO how to return an array of values?
+  // ! make this work and remove the calculation out of track and switch
+      let y = calc.sqrt(calc.pow(length,2)+calc.pow(track-spacing/2,2))
+
+    let alph = calc.asin((track-spacing/2)/y)
+    let bet = 180deg - 90deg - alph
+    let gam = 90deg - alph
+    let curve-angle = 180deg - 2* gam
+    
+    let middle-r = (y/2) / calc.sin(curve-angle/2)
+    let outer-r = middle-r + height/2
+}
+
+#let connector(a, track-height, name: none, connector-stroke:  0.5pt + black) = {
+  // TODO change crown and trunk parameters according the straight track
+  // TODO add fill option
+  // TODO if I put the boolean into a group, I cant use the boolean in straigth and curve. 
+  // TODO If I only put the elements into a group and use boolean outsite the group I can't access the elements inside the group
+  import cetz.draw:*
+  let crown-r = 1/7 * track-height
+  let trunk-l = 3/14 * track-height // TODO this definition is a problem if I change only the length. Then it doesn't get propotional larger, because the height don't change. Adapt so that it changes propotionally - length should depend on height 
+  rect((rel: (0, -crown-r/2), to: (a)), (rel: (trunk-l+crown-r, crown-r)), name: "trunk", stroke: none)
+  circle("trunk.east", radius: crown-r, name: "crown", stroke: none)
+
+  boolean(
+    "trunk",
+    "crown",
+    op:"union",
+    name: name,
+    stroke: connector-stroke
+  )
+}
+
+#let gauge(a, length, stroke-style, belt-h, name: none) = {
+  // TODO make it possible to access only top or bottom gauge
+  import cetz.draw:*
+  group(
+    name: name, 
+    {
+      set-origin(a)
+      line((0, 4*belt-h), (rel: (length,0)), name: "top-gauge", stroke: stroke-style)
+      line((0, -4*belt-h),(rel: (length,0)), stroke: stroke-style)
+    }
+  )
+}
+
+#let gauge-curved(a, length, middle-r, curve-angle, stroke-style, belt-h, name: none) = {
+  // TODO make it possible to access only top or bottom gauge
+  import cetz.draw:*
+  group(
+    name: name, 
+    {
+      set-origin(a)
+      arc((0, 4*belt-h), start: 270deg, delta: curve-angle, radius: middle-r - 4*belt-h, stroke: stroke-style)
+      arc((0, - 4*belt-h), start: 270deg, delta: curve-angle, radius: middle-r + 4*belt-h, stroke: stroke-style)
+    }
+  )
+}
+
+#let straight-contour(length, height, stroke-style, fill-style, name: none) = {
+  import cetz.draw:*
+  rect((0,-height/2), (rel: (length,height)), name:"body", stroke: none)
+  connector("body.west", height, name: "west-connector", connector-stroke: none)
+  connector("body.east", height, name: "east-connector", connector-stroke: none)
+
+  boolean(
+    "body",
+    "east-connector",
+    op: "union",
+    name: "body-east-con",
+    stroke: none
+  )
+  boolean(
+    "body-east-con",
+    "west-connector",
+    op: "difference",
+    name: name,
+    stroke: stroke-style,
+    fill: fill-style
+  )
+}
+
+#let curve-contour(height, curve-angle, outer-r, stroke-style, fill-style, name: none) = {
+  import cetz.draw:*
+  group(
+    name: "body-curved",
+    {
+      
+      merge-path(
+        close: true,
+        stroke: none,
+        {
+        // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
+        
+        line((0, height/2), (rel: (0, - height)), name:"vertical-line")
+        arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
+        line((), (rel: (angle: curve-angle + 90deg, radius: height)), name: "diagonal-line")
+        arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - height, name: "inner-curve")
+      })
+    }
+  )
+  connector("body-curved.vertical-line.mid", height, name: "west-connector", connector-stroke: none)
+  rotate(z: curve-angle) // TODO is there a better way to turn the connector, than change the rotation twice? If I put the connector into a group the boolean doesn't work anymore
+  connector("body-curved.diagonal-line.mid", height, connector-stroke: none, name: "east-connector")
+  rotate(z: - curve-angle)
+
+    boolean(
+      "body-curved",
+      "east-connector",
+      op: "union",
+      name: "body-east-con",
+      stroke: none
+    )
+    boolean(
+      "body-east-con",
+      "west-connector",
+      op: "difference",
+      name: name,
+      stroke: stroke-style,
+      fill: fill-style
+    )
+}
+
 #let track(
   a, // TODO rename (origin)
   name: none,
@@ -84,47 +212,6 @@
       )
     }
     
-    let connector(a, name: none, connector-stroke:  0.5pt + black) = {
-      // TODO change crown and trunk parameters according the straight track
-      // TODO add fill option
-      // TODO if I put the boolean into a group, I cant use the boolean in straigth and curve. 
-      // TODO If I only put the elements into a group and use boolean outsite the group I can't access the elements inside the group
-      let crown-r = 1/7 * track-style.height
-      let trunk-l = 3/14 * track-style.height // TODO this definition is a problem if I change only the length. Then it doesn't get propotional larger, because the height don't change. Adapt so that it changes propotionally - length should depend on height 
-      rect((rel: (0, -crown-r/2), to: (a)), (rel: (trunk-l+crown-r, crown-r)), name: "trunk", stroke: none)
-      circle("trunk.east", radius: crown-r, name: "crown", stroke: none)
-
-      boolean(
-        "trunk",
-        "crown",
-        op:"union",
-        name: name,
-        stroke: connector-stroke
-      )
-    }
-
-    let gauge(a, length, stroke, name: none) = {
-      group(
-        name: name, 
-        {
-          set-origin(a)
-          line((0, 4*belt-h), (rel: (length,0)), name: "top-gauge", stroke: stroke)
-          line((0, -4*belt-h),(rel: (length,0)), stroke: stroke)
-        }
-      )
-    }
-
-    let gauge-curved(a, length, middle-r, curve-angle, stroke, name: none) = {
-      group(
-        name: name, 
-        {
-          set-origin(a)
-          arc((0, 4*belt-h), start: 270deg, delta: curve-angle, radius: middle-r - 4*belt-h, stroke: stroke)
-          arc((0, - 4*belt-h), start: 270deg, delta: curve-angle, radius: middle-r + 4*belt-h, stroke: stroke)
-        }
-      )
-    }
-
     let dashed-track() = {
       // TODO add fill option
       group(
@@ -134,7 +221,7 @@
           rotate(z: rot-angle)
           line((0,track-style.height/2), (rel: (track-style.dashed-length, 0)), name: "top-line", stroke: track-style.dashed-track-stroke)
           line((0, -track-style.height/2), (rel: (track-style.dashed-length, 0)), stroke: track-style.dashed-track-stroke, name: "bottom-line")
-          gauge((0,0), track-style.dashed-length, track-style.dashed-gauge-stroke)
+          gauge((0,0), track-style.dashed-length, track-style.dashed-gauge-stroke, belt-h)
           content((track-style.dashed-length/2,0), [#label])
 
           anchor("center", (track-style.dashed-length/2,0))
@@ -168,30 +255,9 @@
         {
           set-origin(a)
           rotate(z: rot-angle)
-          rect((0,-track-style.height/2), (rel: (track-style.length,track-style.height)), name:"body", stroke: none)
-          connector("body.west", name: "west-connector", connector-stroke: none)
-          connector("body.east", name: "east-connector", connector-stroke: none)
-
-          let body-east-west-connectors(fill-setting) = {
-            boolean(
-              "body",
-              "east-connector",
-              op: "union",
-              name: "body-east-con",
-              stroke: none
-            )
-            boolean(
-              "body-east-con",
-              "west-connector",
-              op: "difference",
-              name: "body-east-west-connectors",
-              stroke: track-style.track-stroke,
-              fill: fill-setting
-            )
-          }
-          body-east-west-connectors(track-style.track-fill)
-          gauge((0,0), track-style.length, track-style.gauge-stroke)
-          body-east-west-connectors(none)
+          straight-contour(track-style.length,track-style.height,track-style.track-stroke,track-style.track-fill)
+          gauge((0,0), track-style.length, track-style.gauge-stroke, belt-h)
+          straight-contour(track-style.length,track-style.height,track-style.track-stroke, none)
           content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
 
           anchor("default", (track-style.length,0))
@@ -249,49 +315,10 @@
           rotate(z: rot-angle, x: 180deg)
         }
 
-        group(
-          name: "body-curved",
-          {
-            
-            merge-path(
-              close: true,
-              stroke: none,
-              {
-              // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
-              
-              line((0, track-style.height/2), (rel: (0, - track-style.height)), name:"vertical-line")
-              arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
-              line((), (rel: (angle: curve-angle + 90deg, radius: track-style.height)), name: "diagonal-line")
-              arc((), start: curve-angle + 270deg, delta: -curve-angle, radius: outer-r - track-style.height, name: "inner-curve")
-            })
-          }
-        )
-        connector("body-curved.vertical-line.mid", name: "west-connector", connector-stroke: none)
-        rotate(z: curve-angle) // TODO is there a better way to turn the connector, than change the rotation twice? If I put the connector into a group the boolean doesn't work anymore
-        connector("body-curved.diagonal-line.mid", connector-stroke: none, name: "east-connector")
-        rotate(z: - curve-angle)
-
-        let body-curved-connectors(fill-setting) = {
-          // TODO boolean throws an error, because body curved
-          boolean(
-            "body-curved",
-            "east-connector",
-            op: "union",
-            name: "body-east-con",
-            stroke: none
-          )
-          boolean(
-            "body-east-con",
-            "west-connector",
-            op: "difference",
-            name: "body-curved-connectors",
-            stroke: track-style.track-stroke,
-            fill: fill-setting
-          )
-        }
-        body-curved-connectors(track-style.track-fill)
-        gauge-curved((0,0), track-style.length, middle-r, curve-angle, track-style.gauge-stroke)
-        body-curved-connectors(none)
+        
+        curve-contour(track-style.height, curve-angle, outer-r, track-style.track-stroke, track-style.track-fill)
+        gauge-curved((0,0), track-style.length, middle-r, curve-angle, track-style.gauge-stroke, belt-h)
+        curve-contour(track-style.height, curve-angle, outer-r, track-style.track-stroke, none)
         content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
 
         arc((0,0), start: 270deg, delta: curve-angle, radius: middle-r, name: "help-arc", stroke: none)
@@ -301,6 +328,7 @@
         the right curve is the left curve mirrored along the x axis. If you don't change the anchors north and south, and thus forward and backward are also mirrored. That leads to confusion. Thats why different anchors are mandatory */
         
         if curved == "left" {
+          // ? body-curved is defined in the function curve-contour Why does it recognize the name at this point of the code?
           anchor("center", "help-arc.mid")
           anchor("north", "body-curved.inner-curve.mid") // TODO rename to inner-mid?
           anchor("north-east", "body-curved.inner-curve.start") // TODO rename to inner-end
@@ -342,11 +370,6 @@
 
           anchor("default", "end")
         }
-
-
-        // anchor("default", "body-curved.diagonal-line.mid")
-        // anchor("end", "body-curved.diagonal-line.mid")
-        // anchor("start", (0,0))
       }
     )
   }
@@ -375,19 +398,41 @@
 #let switch() = {
   import cetz.draw:*
   get-ctx(ctx => {
+    // TODO sync this with the parameters of track
     let length = 3.5
+    let height = 1
     let track-spacing = 0.8284*length
-    set-style(track: (length: length, track-spacing: track-spacing))
-    track((0,0), gauge-stroke: none, name: "track-1")
-    track("track-1.start", gauge-stroke: none, curved: "left", name: "curve-1")
-    circle("track-1.center", name: "circle")
+    let belt-amount = 14
+    let belt-h = height/belt-amount
+    // the angle calculation has to be in sync between track and switch
+    // put it into the curve contour?
+    let y = calc.sqrt(calc.pow(length,2)+calc.pow(track-spacing/2,2))
 
-/*     boolean(
-      "circle",
+    let alph = calc.asin((track-spacing/2)/y)
+    let bet = 180deg - 90deg - alph
+    let gam = 90deg - alph
+    let curve-angle = 180deg - 2* gam
+    
+    let middle-r = (y/2) / calc.sin(curve-angle/2)
+    let outer-r = middle-r + height/2
+
+    gauge((0,0),length, 2.1pt + gray, belt-h)
+    gauge-curved((0,0), length, middle-r, curve-angle, 2.1pt + gray, belt-h)
+
+    straight-contour(length, height, none, none, name: "straight-1")
+    curve-contour(height,curve-angle,outer-r, none, none, name: "curve-1")
+    // track((0,0), gauge-stroke: none, name: "track-1")
+    // track("track-1.start", gauge-stroke: none, curved: "left", name: "curve-1")
+    //circle((0,0), name: "circle")
+
+    boolean(
       "curve-1",
+      "straight-1",
       op: "union",
-      stroke: red
-    ) */
+      stroke: black
+    )
+
+
   })
 }
 

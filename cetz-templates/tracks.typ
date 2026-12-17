@@ -6,7 +6,7 @@
   a, // TODO rename (origin)
   name: none,
   curved: "straight", // TODO raise an error if straight, left or right is written wrong
-  angle: 0deg, // TODO implement in straight, curve and dashed track. It is either another point or an angle
+  rotation: 0deg, // TODO implement in straight, curve and dashed track. It is either another point or an angle
   z-rot: 0deg, // TODO automise and delete
   dashed-straight: false, // TODO name only dashed and raise an error if curve is also true. We don't need a dashed curve
   label: none,
@@ -61,25 +61,30 @@
     let ratio-track-spacing-length = 0.8284 // track-spacing = 0.8284*length
     let belt-h = track-style.height/track-style.belt-amount
 
+    // automated calculation of the angle
     let rot-angle = 0deg
-    if type(angle) == array{ // TODO find a way to check if angle is a vector, not only an array
-      rot-angle = cetz.vector.angle2(a, angle) // the order of a, angle matters, so it mankes a difference if angle is south-east or north-east
-      content((0,0), [first if])
+    let (ctx, a-vec) = cetz.coordinate.resolve(ctx, a)
+    //let (ctx, foreward-vec) = cetz.resolve
+    //content(a, [#a])
+    if type(rotation) == array{ // TODO find a way to check if angle is a vector, not only an array
+      rot-angle = cetz.vector.angle2(vec, a-vec) - 90deg  // the order of (vec, a-vec) matters, so it mankes a difference if angle is south-east or north-east
     }
-    else if type(angle) == str{
-      let (ctx, vec) = cetz.coordinate.resolve(ctx, angle)
-      rot-angle = cetz.vector.angle2(a, vec)
-      content((0,0), [second if])
+    else if type(rotation) == str{
+      let (ctx, vec) = cetz.coordinate.resolve(ctx, rotation)
+      rot-angle = cetz.vector.angle2(vec, a-vec) - 90deg //-90deg because the standard orientation is not 0deg, but 90deg. 
+      // TODO would it be better, to have an automated rotation in the sense, that you don't even have to add a second point? So if you pass a name in a one choose the anchor forward automatically? than you can turn the start and everythin turns with, without adding rotation to elements, which didn't have one in the first place  
+      // ! currently rot-angle can't calculate 0deg. So if there is no rotation neede, but one adds the option, the curve get turned 180deg
+      // ! implement the automated rotation also for the straight and dashed straight 
+      //content((vec), [#cetz.vector.angle2(vec, a-vec)])
     }
-    else if type(angle) == angle{
-      rot-angle = angle
-      content((0,0), [third if])
+    if type(rotation) == angle{
+      rot-angle = rotation
     }
     else{
       // TODO this assert doesn't show any message in the terminal
       assert(
         true,
-        message: "The type of track(angle:) has to be either an angle, a vector or a string which passes an anchor"
+        message: "The type of track(rotation:) has to be either an angle, a vector or a string which passes an anchor"
       )
     }
     

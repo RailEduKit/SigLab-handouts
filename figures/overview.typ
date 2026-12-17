@@ -1,6 +1,7 @@
 #import "@preview/cetz:0.5.3"
 #import "../cetz-templates/tracks.typ": *
 
+// it is not possible to draw only gauge or connector
 
 #cetz.canvas({ 
   import cetz.draw: *
@@ -133,10 +134,6 @@
     for name in anchors {
       content("track-1."+name, box(inset: 1pt, fill: white, text(8pt, [#name])), angle: 0deg)
     }
-/*     for name in anchors {
-      circle("track-1."+name, stroke: none, fill: red, radius: 0.1)
-    } */
-    //circle("track-1.center", stroke: none, fill: green, radius: 0.1)
   }
 )
 
@@ -164,25 +161,13 @@
   }
 )
 
-/* #cetz.canvas(
-  {
-    import cetz.draw: *
-    /* 
-      draw only the connector
-     */
-    connector(())
-  }
-) */
+#cetz.canvas({
+  /* rotate circle and straight automatically  by adding a second coordinate. Currently it only works with anchor forward (or south-east) not with north-east */
+  track((0,0), curved: "left",  name: "curve-1")
+  track("curve-1", curved:"right", rotation: "curve-1.forward", name: "curve-2")
+  track("curve-2", curved: "left", rotation: 0deg, name: "curve-3")
 
-/*#cetz.canvas(
-  {
-    import cetz.draw: *
-    /* 
-      draw only the gauge
-     */
-    gauge(())
-  }
-) */
+})
 
 #cetz.canvas({
   import cetz.draw: *
@@ -227,23 +212,25 @@
   draw-track-series("sequence-1.track-spacing-south", name: "sequence-2")
   track("sequence-1.track-spacing-south", curved: "left", name: "curve-1")
   circle("curve-1.end", radius: 0.1, stroke: none, fill: red)
-  track("curve-1", curved: "right", z-rot: 45deg)
+  track("curve-1", curved: "right", rotation: "curve-1.forward")
   
 })
 
 #cetz.canvas({
   import cetz.draw: *
   track((0,0), curved: "left", name: "curve-1")
-  track("curve-1", curved: "left",  z-rot: 45deg, name: "curve-2")
-  track("curve-2", curved: "left", z-rot: 2*45deg, name: "curve-3")
-  track("curve-3", curved: "left",  z-rot: 3*45deg, name: "curve-4")
+  track("curve-1", curved: "left",  rotation: "curve-1.forward", name: "curve-2")
+  track("curve-2", curved: "left", rotation: "curve-2.forward", name: "curve-3")
+  track("curve-3", curved: "left", rotation: "curve-3.forward", name: "curve-4")
 })
 
 
 #cetz.canvas({
   import cetz.draw: *
-  track((), name: "track-1")
-  track("track-1.track-spacing-south", curved: "left", name: "curve-1")
+  track((0,0), curved: "left",  name: "curve-1")
+  track("curve-1", curved:"right", rotation: "curve-1.forward")
+
+
   
 
 

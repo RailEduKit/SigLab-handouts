@@ -137,7 +137,7 @@
       "south-west", 
       "west", 
       "north-west", 
-      //"center"
+      "center"
     )
 
     for name in anchors {

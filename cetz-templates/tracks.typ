@@ -190,7 +190,7 @@
             )
           }
           body-east-west-connectors(track-style.track-fill)
-          //gauge((0,0), track-style.length, track-style.gauge-stroke)
+          gauge((0,0), track-style.length, track-style.gauge-stroke)
           body-east-west-connectors(none)
           content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
 
@@ -290,18 +290,18 @@
           )
         }
         body-curved-connectors(track-style.track-fill)
-        //gauge-curved((0,0), track-style.length, middle-r, curve-angle, track-style.gauge-stroke)
-        //body-curved-connectors(none)
-        //content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
+        gauge-curved((0,0), track-style.length, middle-r, curve-angle, track-style.gauge-stroke)
+        body-curved-connectors(none)
+        content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
 
-        //arc((0,0), start: 270deg, delta: curve-angle, radius: middle-r, name: "help-arc", stroke: none)
+        arc((0,0), start: 270deg, delta: curve-angle, radius: middle-r, name: "help-arc", stroke: none)
 
         /* Why there are different anchors dpending on right or left:
         
         the right curve is the left curve mirrored along the x axis. If you don't change the anchors north and south, and thus forward and backward are also mirrored. That leads to confusion. Thats why different anchors are mandatory */
         
         if curved == "left" {
-          //anchor("center", "help-arc.mid")
+          anchor("center", "help-arc.mid")
           anchor("north", "body-curved.inner-curve.mid") // TODO rename to inner-mid?
           anchor("north-east", "body-curved.inner-curve.start") // TODO rename to inner-end
           anchor("east", "body-curved.diagonal-line.mid") // TODO rename to end
@@ -322,7 +322,7 @@
           anchor("default", "end")
         }
         if curved == "right"{
-          //anchor("center", "help-arc.mid")
+          anchor("center", "help-arc.mid")
           anchor("north", "body-curved.outer-curve.mid") // TODO rename to inner-mid?
           anchor("north-east", "body-curved.outer-curve.end") // TODO rename to inner-end
           anchor("east", "body-curved.diagonal-line.mid") // TODO rename to end
@@ -382,12 +382,12 @@
     track("track-1.start", gauge-stroke: none, curved: "left", name: "curve-1")
     circle("track-1.center", name: "circle")
 
-    boolean(
+/*     boolean(
       "circle",
       "curve-1",
       op: "union",
       stroke: red
-    )
+    ) */
   })
 }
 

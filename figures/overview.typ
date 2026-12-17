@@ -85,11 +85,15 @@
       standard anchors of typst
      */
     track((), name: "track-1")
+    track("track-1.track-spacing-south", dashed-straight: true, name: "dashed-1")
 
     let anchors = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west", "center")
 
     for name in anchors {
       content("track-1."+name, box(inset: 1pt, fill: white, text(8pt, [#name])), angle: -30deg)
+    }
+    for name in anchors {
+      content("dashed-1."+name, box(inset: 1pt, fill: white, text(8pt, blue, [#name])), angle: -30deg)
     }
   }
 )
@@ -102,11 +106,15 @@
       forward and backward can be used to place signals and so on
      */
     track((), name: "track-1")
+    track("track-1.track-spacing-south", dashed-straight: true, name: "dashed-1")
 
     let anchors = ("start", "end", "forward", "backward", "track-spacing-south", "track-spacing-north")
 
     for name in anchors {
       content("track-1."+name, box(inset: 1pt, fill: white, text(8pt, blue, [#name])), angle: -30deg)
+    }
+    for name in anchors {
+      content("dashed-1."+name, box(inset: 1pt, fill: white, text(8pt, red, [#name])), angle: -30deg)
     }
   }
 )
@@ -118,6 +126,7 @@
       standard anchors of typst
      */
     track((), curved: "left", name: "track-1")
+    track("track-1.track-spacing-south", curved: "right", name: "track-2")
 
     let anchors = (
       "north", 
@@ -134,6 +143,9 @@
     for name in anchors {
       content("track-1."+name, box(inset: 1pt, fill: white, text(8pt, [#name])), angle: 0deg)
     }
+    for name in anchors {
+      content("track-2."+name, box(inset: 1pt, fill: white, text(8pt, [#name])), angle: 0deg)
+    }
   }
 )
 
@@ -145,6 +157,7 @@
       forward and backward can be used to place signals and so on
      */
     track((), curved: "left", name: "track-1")
+    track((rel: (2,0),to:"track-1"), curved: "right", name: "track-2")
 
     let anchors = (
       "start", 
@@ -158,14 +171,26 @@
     for name in anchors {
       content("track-1."+name, box(inset: 1pt, fill: white, text(8pt, blue, [#name])), angle: 0deg)
     }
+    for name in anchors {
+      content("track-2."+name, box(inset: 1pt, fill: white, text(8pt, red, [#name])), angle: 0deg)
+    }
   }
 )
 
 #cetz.canvas({
-  /* rotate circle and straight automatically  by adding a second coordinate. Currently it only works with anchor forward (or south-east) not with north-east */
+  /* 
+  rotate circle and straight automatically  by adding a second coordinate. Currently it only works with anchor forward (or south-east) not with north-east 
+  */
+
   track((0,0), curved: "left",  name: "curve-1")
-  track("curve-1", curved:"right", rotation: "curve-1.forward", name: "curve-2")
-  track("curve-2", curved: "left", rotation: 0deg, name: "curve-3")
+  track("curve-1", curved:"straight", rotation: "curve-1.forward", name: "track-1")
+  track("track-1", curved: "right", rotation: "track-1.forward", name: "curve-2")
+  track("curve-2", curved: "right", rotation: "curve-2.forward", name: "curve-3")
+  track("curve-3", rotation: "curve-3.forward", dashed-straight: true, name: "dashed-1")
+  track("dashed-1", curved: "left", rotation: "dashed-1.forward", name: "curve-4")
+
+
+  
 
 })
 
@@ -219,22 +244,21 @@
 #cetz.canvas({
   import cetz.draw: *
   track((0,0), curved: "left", name: "curve-1")
-  track("curve-1", curved: "left",  rotation: "curve-1.forward", name: "curve-2")
-  track("curve-2", curved: "left", rotation: "curve-2.forward", name: "curve-3")
-  track("curve-3", curved: "left", rotation: "curve-3.forward", name: "curve-4")
+  for i in range(1,8){
+    track("curve-"+str(i), curved: "left", rotation: "curve-"+str(i)+".forward", name: "curve-"+str(i+1))
+  }
 })
 
 
-#cetz.canvas({
+/* #cetz.canvas({
   import cetz.draw: *
-  track((0,0), curved: "left",  name: "curve-1")
-  track("curve-1", curved:"right", rotation: "curve-1.forward")
+  switch()
 
 
   
 
 
-})
+}) */
 
 //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

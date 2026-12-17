@@ -2,20 +2,14 @@
 
 #cetz.canvas({ 
   import cetz.draw: *
-  let a = (0,0)
-  let b = (-1,1)
+  let a = (0,1)
+  let b = (0,0)
   let c = (1,0)
-  let angle = cetz.vector.angle2(a,b)
+  let angle = cetz.vector.angle2(b,a)
   content((0,0), [#angle])
   line(a,b)
   circle(a, radius: 0.1, fill: red, stroke: none)
   circle(b, radius: 0.1, fill: blue, stroke: none)
-  rotate(z: angle)
-  line(a, c)
-  circle(a, radius: 0.1, fill: red, stroke: none)
-  circle(c, radius: 0.1, fill: blue, stroke: none)
-
-  content((0,-1), [#type(a)])
 })
 
 #cetz.canvas({ 

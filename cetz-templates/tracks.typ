@@ -7,7 +7,6 @@
   name: none,
   curved: "straight", // TODO raise an error if straight, left or right is written wrong
   rotation: 0deg, // TODO implement in straight, curve and dashed track. It is either another point or an angle
-  z-rot: 0deg, // TODO automise and delete
   dashed-straight: false, // TODO name only dashed and raise an error if curve is also true. We don't need a dashed curve
   label: none,
   dashed-track-stroke: auto,
@@ -64,18 +63,15 @@
     // automated calculation of the angle
     let rot-angle = 0deg
     let (ctx, a-vec) = cetz.coordinate.resolve(ctx, a)
-    //let (ctx, foreward-vec) = cetz.resolve
-    //content(a, [#a])
-    if type(rotation) == array{ // TODO find a way to check if angle is a vector, not only an array
+    
+    if type(rotation) == array{ 
+      // TODO find a way to check if angle is a vector, not only an array
+      // TODO check if this works, the preferred workflow, don't need this option
       rot-angle = cetz.vector.angle2(vec, a-vec) - 90deg  // the order of (vec, a-vec) matters, so it mankes a difference if angle is south-east or north-east
     }
     else if type(rotation) == str{
       let (ctx, vec) = cetz.coordinate.resolve(ctx, rotation)
-      rot-angle = cetz.vector.angle2(vec, a-vec) - 90deg //-90deg because the standard orientation is not 0deg, but 90deg. 
-      // TODO would it be better, to have an automated rotation in the sense, that you don't even have to add a second point? So if you pass a name in a one choose the anchor forward automatically? than you can turn the start and everythin turns with, without adding rotation to elements, which didn't have one in the first place  
-      // ! currently rot-angle can't calculate 0deg. So if there is no rotation neede, but one adds the option, the curve get turned 180deg
-      // ! implement the automated rotation also for the straight and dashed straight 
-      //content((vec), [#cetz.vector.angle2(vec, a-vec)])
+      rot-angle = cetz.vector.angle2(vec, a-vec) - 90deg //-90deg because the standard orientation is not 0deg, but 90deg.
     }
     if type(rotation) == angle{
       rot-angle = rotation
@@ -135,16 +131,28 @@
         name: name,
         {
           set-origin(a)  
+          rotate(z: rot-angle)
           line((0,track-style.height/2), (rel: (track-style.dashed-length, 0)), name: "top-line", stroke: track-style.dashed-track-stroke)
-          line((0, -track-style.height/2), (rel: (track-style.dashed-length, 0)), stroke: track-style.dashed-track-stroke)
+          line((0, -track-style.height/2), (rel: (track-style.dashed-length, 0)), stroke: track-style.dashed-track-stroke, name: "bottom-line")
           gauge((0,0), track-style.dashed-length, track-style.dashed-gauge-stroke)
           content((track-style.dashed-length/2,0), [#label])
 
-          anchor("default", (track-style.dashed-length,0))
-          anchor("end", "default")
-          anchor("start", (0,0))
           anchor("center", (track-style.dashed-length/2,0))
+          anchor("north", "top-line.mid")
+          anchor("north-east", "top-line.end")
+          anchor("east", (track-style.dashed-length,0))
+          anchor("south-east", "bottom-line.end")
+          anchor("south", "bottom-line.mid")
+          anchor("south-west", "bottom-line.start")
+          anchor("west", (0,0))
+          anchor("north-west", "top-line.start")
 
+          anchor("default", "east")
+          anchor("end", "default")
+          anchor("start", "west")
+          anchor("forward", "bottom-line.end")
+          anchor("backward", "top-line.start")
+          
           anchor("track-spacing-south", (0,-track-style.track-spacing))
           anchor("track-spacing-north", (0,track-style.track-spacing))
         }
@@ -159,6 +167,7 @@
         name: name,
         {
           set-origin(a)
+          rotate(z: rot-angle)
           rect((0,-track-style.height/2), (rel: (track-style.length,track-style.height)), name:"body", stroke: none)
           connector("body.west", name: "west-connector", connector-stroke: none)
           connector("body.east", name: "east-connector", connector-stroke: none)
@@ -185,7 +194,6 @@
           body-east-west-connectors(none)
           content((track-style.length/2,0), [#label]) // TODO change style of content globally with set-style 
 
-
           anchor("default", (track-style.length,0))
 
           anchor("center", (track-style.length/2,0))
@@ -211,11 +219,9 @@
     }
 
     let curve() = {
-      // TODO add rotate option
-      // TODO merge the lines
-      // TODO check if a left/right combination ends exactly at the second track
       // TODO make it possible to change track-style.length and track spacing. But the ratio has to stay the same. So the curve angle stays at 45deg
       // TODO set style either set track-spacing or the curve angle. Implement two ways of calculation. One to calculate the track spacing if angle is given and one to calculate the angle if the track spacing is given
+      // TODO BUG: If you draw a full circle, there are some connectors where the connector is not included in the body, so the line goes through the connection of body and connector
       let y = calc.sqrt(calc.pow(track-style.length,2)+calc.pow(track-style.track-spacing/2,2))
 
       let alph = calc.asin((track-style.track-spacing/2)/y)
@@ -290,27 +296,53 @@
 
         arc((0,0), start: 270deg, delta: curve-angle, radius: middle-r, name: "help-arc", stroke: none)
 
+        /* Why there are different anchors dpending on right or left:
         
+        the right curve is the left curve mirrored along the x axis. If you don't change the anchors north and south, and thus forward and backward are also mirrored. That leads to confusion. Thats why different anchors are mandatory */
+        
+        if curved == "left" {
+          anchor("center", "help-arc.mid")
+          anchor("north", "body-curved.inner-curve.mid") // TODO rename to inner-mid?
+          anchor("north-east", "body-curved.inner-curve.start") // TODO rename to inner-end
+          anchor("east", "body-curved.diagonal-line.mid") // TODO rename to end
+          anchor("south-east", "body-curved.outer-curve.end") // TODO rename to outer-end? - and so on
+          anchor("south", "body-curved.outer-curve.mid")
+          anchor("south-west", "body-curved.outer-curve.start")
+          anchor("west", "body-curved.vertical-line.mid")
+          anchor("north-west", "body-curved.vertical-line.start")
 
-        anchor("center", "help-arc.mid")
-        anchor("north", "body-curved.inner-curve.mid") // TODO rename to inner-mid?
-        anchor("north-east", "body-curved.inner-curve.start") // TODO rename to inner-end
-        anchor("east", "body-curved.diagonal-line.mid") // TODO rename to end
-        anchor("south-east", "body-curved.outer-curve.end") // TODO rename to outer-end? - and so on
-        anchor("south", "body-curved.outer-curve.mid")
-        anchor("south-west", "body-curved.outer-curve.start")
-        anchor("west", "body-curved.vertical-line.mid")
-        anchor("north-west", "body-curved.vertical-line.start")
+          anchor("end", "east")
+          anchor("start", "west")
+          anchor("forward", "south-east")
+          anchor("backward", "north-west")
+  
+          anchor("track-spacing-south", (0,-track-style.track-spacing))
+          anchor("track-spacing-north", (0,track-style.track-spacing))
 
-        anchor("end", "east")
-        anchor("start", "west")
-        anchor("forward", "south-east")
-        anchor("backward", "north-west")
- 
-        anchor("track-spacing-south", (0,-track-style.track-spacing))
-        anchor("track-spacing-north", (0,track-style.track-spacing))
+          anchor("default", "end")
+        }
+        if curved == "right"{
+          anchor("center", "help-arc.mid")
+          anchor("north", "body-curved.outer-curve.mid") // TODO rename to inner-mid?
+          anchor("north-east", "body-curved.outer-curve.end") // TODO rename to inner-end
+          anchor("east", "body-curved.diagonal-line.mid") // TODO rename to end
+          anchor("south-east", "body-curved.inner-curve.start") // TODO rename to outer-end? - and so on
+          anchor("south", "body-curved.inner-curve.mid")
+          anchor("south-west", "body-curved.inner-curve.end")
+          anchor("west", "body-curved.vertical-line.mid")
+          anchor("north-west", "body-curved.vertical-line.end")
 
-        anchor("default", "end")
+          anchor("end", "east")
+          anchor("start", "west")
+          anchor("forward", "south-east")
+          anchor("backward", "north-west")
+  
+          anchor("track-spacing-south", (0,track-style.track-spacing))
+          anchor("track-spacing-north", (0,-track-style.track-spacing))
+
+          anchor("default", "end")
+        }
+
 
         // anchor("default", "body-curved.diagonal-line.mid")
         // anchor("end", "body-curved.diagonal-line.mid")
@@ -340,7 +372,21 @@
   })
 }
 
+/* #let switch() = {
+  import cetz.draw:*
+  get-ctx(ctx => {
+    
+    track((0,0), gauge-stroke: none, name: "track-1")
+    track("track-1.start", gauge-stroke: none, curved: "left", name: "curve-1")
 
+    boolean(
+      "track-1",
+      "curve-1",
+      op: "union",
+      stroke: red
+    )
+  })
+} */
 
 
 

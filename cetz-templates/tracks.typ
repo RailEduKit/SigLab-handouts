@@ -6,6 +6,7 @@
   a, // TODO rename (origin)
   name: none,
   curved: "straight", // TODO raise an error if straight, left or right is written wrong
+  angle: 0deg, // TODO implement in straight, curve and dashed track. It is either another point or an angle
   z-rot: 0deg, // TODO automise and delete
   dashed-straight: false, // TODO name only dashed and raise an error if curve is also true. We don't need a dashed curve
   label: none,
@@ -59,7 +60,28 @@
 
     let ratio-track-spacing-length = 0.8284 // track-spacing = 0.8284*length
     let belt-h = track-style.height/track-style.belt-amount
-  
+
+    let rot-angle = 0deg
+    if type(angle) == array{ // TODO find a way to check if angle is a vector, not only an array
+      rot-angle = cetz.vector.angle2(a, angle) // the order of a, angle matters, so it mankes a difference if angle is south-east or north-east
+      content((0,0), [first if])
+    }
+    else if type(angle) == str{
+      let (ctx, vec) = cetz.coordinate.resolve(ctx, angle)
+      rot-angle = cetz.vector.angle2(a, vec)
+      content((0,0), [second if])
+    }
+    else if type(angle) == angle{
+      rot-angle = angle
+      content((0,0), [third if])
+    }
+    else{
+      // TODO this assert doesn't show any message in the terminal
+      assert(
+        true,
+        message: "The type of track(angle:) has to be either an angle, a vector or a string which passes an anchor"
+      )
+    }
     
     let connector(a, name: none, connector-stroke:  0.5pt + black) = {
       // TODO change crown and trunk parameters according the straight track
@@ -210,10 +232,10 @@
         set-origin(a)
 
         if curved == "left" {
-          rotate(z: z-rot)
+          rotate(z: rot-angle)
         }
         if curved == "right" {
-          rotate(z: z-rot, x: 180deg)
+          rotate(z: rot-angle, x: 180deg)
         }
 
         group(
@@ -225,8 +247,6 @@
               stroke: none,
               {
               // TODO measure the angles of the prevoius element to set the angle of the next element. Or is this not neede, because the angles will not change, even though the size will maybe change?
-              // TODO merge path does not merge the beginning with the end properly
-              // 
               
               line((0, track-style.height/2), (rel: (0, - track-style.height)), name:"vertical-line")
               arc((), start: 270deg, delta: curve-angle, radius: outer-r, name: "outer-curve")
